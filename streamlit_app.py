@@ -34,6 +34,13 @@ send('streamlit:componentReady',{apiVersion:1});
 FETCH = "await(await fetch('/predict',{method:'POST',body:new FormData(form)})).json()"
 
 
+# Streamlit's frame cannot scroll, so the page needs its own scrolling areas
+SCROLL = """
+main{height:100vh;min-height:0;overflow-y:auto}
+@media(min-width:851px){main{grid-template-rows:100vh;overflow:hidden}section{height:100vh;overflow-y:auto}}
+"""
+
+
 @st.cache_resource
 def build_page():
     html = flask_app.test_client().get("/").get_data(as_text=True)
@@ -41,6 +48,7 @@ def build_page():
         raise RuntimeError("templates/index.html does not match this streamlit_app.py")
     html = html.replace(FETCH, "await predict(Object.fromEntries(new FormData(form)))")
     html = html.replace("<script>", BRIDGE + "<script>", 1)
+    html = html.replace("</style>", SCROLL + "</style>", 1)
     folder = Path(tempfile.mkdtemp())
     (folder / "index.html").write_text(html, encoding="utf-8")
     return components.declare_component("adoption_ui", path=str(folder))
